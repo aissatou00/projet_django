@@ -1,5 +1,9 @@
 Django==5.2.8
 drf-spectacular
 djangorestframework
-imagekitio
+psycopg2-binary
+mongoengine
+pymongo
+django-redis
+requests
 

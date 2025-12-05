@@ -10,8 +10,9 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-from pathlib import Path
 
+from pathlib import Path
+import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -80,9 +81,27 @@ WSGI_APPLICATION = "media_project.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.getenv("PSQL_DB", "media"),
+        "USER": os.getenv("PSQL_USER", "media"),
+        "PASSWORD": os.getenv("PSQL_PASSWORD", "media"), 
+        "HOST": os.getenv("DB_HOST", "db"),
+        "PORT": os.getenv("DB_PORT", "5432"),
     }
+}
+
+MONGO = {
+    "HOST": os.getenv("MONGO_HOST", "mongo"),
+    "PORT": int(os.getenv("MONGO_PORT", 27017)),
+    "USER": os.getenv("MONGO_USER", "media"),
+    "PASSWORD": os.getenv("MONGO_PASSWORD", "media"),
+}
+REDIS = {
+    "HOST": os.getenv("REDIS_HOST", "redis"),
+    "PORT": int(os.getenv("REDIS_PORT", 6379)),
+    "PASSWORD": os.getenv("REDIS_PASSWORD", "media"),                      
+    
+
 }
 
 REST_FRAMEWORK = {

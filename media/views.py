@@ -1,51 +1,45 @@
-from django.shortcuts import render
+ 
+import base64
+import requests
+from django.conf import settings
 
-# Create your views here.
-from rest_framework.views import APIView
+from rest_framework.decorators import api_view, parser_classes
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser, FormParser
-
-from .serializers import UploadSerializer, URLUploadSerializer
-from .client import imagekit  
-
-class UploadView(APIView):
-    serializer_class = UploadSerializer
-    parser_classes = [MultiPartParser, FormParser]  
-
-    def post(self, request):
-        serializer = self.serializer_class(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        file = serializer.validated_data["file"]
-
-        upload = imagekit.upload_file(
-            file=file.read(),
-            file_name=file.name,
-            options={
-                "tags": ["tag1", "upload_from_pc"],
-                "response_fields": ["is_private_file", "tags"]
-            }
-        )
-
-        return Response(upload.response_metadata.raw)
+from drf_spectacular.utils import extend_schema
 
 
-class UploadFromURLView(APIView):
-    serializer_class = URLUploadSerializer
+@extend_schema(
+    summary="Upload image",
+    request={
+        "multipart/form-data": {
+            "type": "object",
+            "properties": {
+                "file": {"type": "string", "format": "binary"}
+            },
+            "required": ["file"]
+        }
+    },
+    responses={200: dict},
+)
+@api_view(["POST"])
+@parser_classes([MultiPartParser])
+def UploadView(request):
 
-    def post(self, request):
-        serializer = self.serializer_class(data=request.data)
-        serializer.is_valid(raise_exception=True)
+    file = request.FILES.get("file")
 
-        remote_url = serializer.validated_data["url"]
+    auth = base64.b64encode(f"{settings.IMAGEKIT_PRIVATE_KEY}:".encode()).decode()
+    headers = {"Authorization": f"Basic {auth}"}
 
-        upload = imagekit.upload_file(
-            file=remote_url,
-            file_name="uploaded_from_url.jpg",
-            options={
-                "tags": ["tag_from_url", "upload_from_url"],
-                "response_fields": ["is_private_file", "tags"]
-            }
-        )
 
-        return Response(upload.response_metadata.raw)
+    files = {"file": (file.name, file.read())}
+    data = {"fileName": file.name}
+
+  
+    response = requests.post(
+            "https://upload.imagekit.io/api/v1/files/upload",
+            headers=headers,
+            files=files,
+            data=data
+    )
+    return Response(response)
